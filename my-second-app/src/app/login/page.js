@@ -1,9 +1,11 @@
 "use client";
 import axios from "axios";
 import { useState, useEf } from "react";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
 
+    const router = useRouter();
     const [formData, setFormData] = useState({
         email: "",
         password: ""
@@ -12,6 +14,7 @@ export default function LoginPage() {
 
 
     const [token, setToken] = useState("");
+    const [role, setRole] = useState("");
 
     const [error, setError] = useState("");
 
@@ -21,9 +24,21 @@ export default function LoginPage() {
             const response = await axios.post("http://localhost:3000/auth/login", formData);
             console.log(response.data);
             setToken(response.data.access_token);
+            const decodedToken = JSON.parse(atob(response.data.access_token.split(".")[1]));
+            setRole(decodedToken.role);
+
             setError("");
 
             localStorage.setItem("token", response.data.access_token);
+            if (decodedToken.role === "admin") {
+                router.push("/admin/dashboard");
+            }
+            else if (decodedToken.role === "student") {
+                router.push("/student/dashboard");
+            }
+            else {
+                setError("Unknown role");
+            }
         }
         catch (error) {
 
@@ -49,7 +64,7 @@ export default function LoginPage() {
                 <button type="submit">Login</button>
             </form>
 
-            {token && <p style={{ color: "green" }}>Login successful! Token: {token}</p>}
+            {token && <p style={{ color: "green" }}>Login successful! Token: {token}, Role: {role}</p>}
             {error && <p style={{ color: "red" }}>{error}</p>}
         </div>
     );
